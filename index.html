@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Raspaditas Solidarias 🎉</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;0,900;1,900&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --orange:#FF6B35;--gold:#FFC107;--red:#E63946;--purple:#7B2FBE;
+  --green:#2D9A5F;--teal:#1A7A8A;--gray:#8D99AE;
+  --bg:#FFF8F0;--card:#FFFFFF;--text:#1A1A2E;--muted:#6B7280;
+}
+body{font-family:'Nunito',sans-serif;background:var(--bg);min-height:100vh;overflow-x:hidden}
+
+/* ===== ADMIN VIEW ===== */
+#admin{display:none}
+.admin-header{background:var(--text);color:#fff;padding:20px;text-align:center}
+.admin-header h1{font-family:'Pacifico',cursive;font-size:2rem;color:var(--gold)}
+.admin-header p{font-size:.9rem;opacity:.7;margin-top:4px}
+.stats{display:flex;justify-content:center;gap:12px;padding:16px;flex-wrap:wrap}
+.stat-box{background:white;border-radius:12px;padding:14px 20px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08);min-width:100px}
+.stat-box .num{font-size:1.8rem;font-weight:900}
+.stat-box .lbl{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.stat-box.orange .num{color:var(--orange)}
+.stat-box.green .num{color:var(--green)}
+.stat-box.gray .num{color:var(--gray)}
+.setup-box{margin:0 16px 16px;background:#FFF3CD;border:1px solid #FFCA28;border-radius:12px;padding:14px 16px;font-size:.85rem;line-height:1.6}
+.setup-box strong{color:#856404}
+.setup-box code{background:#ffe082;padding:2px 6px;border-radius:4px;font-family:monospace;font-size:.8rem;word-break:break-all}
+.filters{display:flex;gap:8px;padding:0 16px 16px;flex-wrap:wrap}
+.filter-btn{padding:8px 16px;border-radius:20px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:.85rem;transition:all .2s}
+.filter-btn.active{background:var(--orange);color:white}
+.filter-btn:not(.active){background:white;color:var(--text);border:2px solid #E5E7EB}
+.actions{display:flex;gap:8px;padding:0 16px 16px;flex-wrap:wrap}
+.btn{padding:10px 20px;border-radius:20px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:6px;transition:all .2s}
+.btn-print{background:var(--text);color:white}
+.btn-print:hover{background:#2D3561}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:0 16px 32px}
+.qr-card{background:white;border-radius:12px;padding:12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08);position:relative;overflow:hidden}
+.qr-card.winner::after{content:'✓';position:absolute;top:6px;right:8px;color:var(--green);font-weight:900;font-size:1rem}
+.qr-card.loser::after{content:'○';position:absolute;top:6px;right:8px;color:var(--gray);font-weight:900;font-size:.9rem}
+.qr-card .card-num{font-size:.7rem;color:var(--muted);font-weight:700;margin-bottom:6px}
+.qr-card img{width:100px;height:100px;border-radius:6px}
+.qr-card .card-type{font-size:.65rem;margin-top:6px;padding:2px 8px;border-radius:10px;font-weight:700;display:inline-block}
+.qr-card .card-type.w{background:#D1FAE5;color:#065F46}
+.qr-card .card-type.l{background:#F3F4F6;color:#6B7280}
+
+/* ===== SCRATCH VIEW ===== */
+#scratch{display:none;min-height:100vh;position:relative;overflow:hidden}
+.scratch-bg{position:fixed;inset:0;z-index:0}
+.scratch-bg .circles{position:absolute;inset:0;overflow:hidden}
+.circle{position:absolute;border-radius:50%;opacity:.15}
+.scratch-content{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.charity-badge{font-size:.8rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;padding:6px 16px;border-radius:20px;background:rgba(255,255,255,.2);backdrop-filter:blur(10px);color:white}
+.scratch-title{font-family:'Pacifico',cursive;font-size:1.8rem;color:white;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.2);margin-bottom:4px}
+.card-id-badge{font-size:.75rem;color:rgba(255,255,255,.7);margin-bottom:24px;font-weight:700}
+.scratch-card-wrapper{position:relative;width:300px;height:300px;border-radius:24px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.prize-bg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:white}
+.prize-icon{font-size:4rem;margin-bottom:12px;line-height:1;animation:none}
+.prize-label{font-size:1.4rem;font-weight:900;line-height:1.2;margin-bottom:8px}
+.prize-sublabel{font-size:.85rem;color:var(--muted)}
+.stars-row{font-size:1.2rem;margin:8px 0;letter-spacing:4px}
+#scratch-canvas{position:absolute;inset:0;cursor:crosshair;touch-action:none;z-index:2;border-radius:24px}
+.scratch-hint{margin-top:16px;color:rgba(255,255,255,.8);font-size:.85rem;font-weight:700;text-align:center;animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.revealed-msg{margin-top:24px;text-align:center;animation:fadeUp .5s ease-out forwards;display:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.revealed-msg .msg-big{font-family:'Pacifico',cursive;font-size:1.6rem;color:white;text-shadow:0 2px 8px rgba(0,0,0,.2)}
+.revealed-msg .msg-sub{font-size:.9rem;color:rgba(255,255,255,.8);margin-top:6px}
+.share-btn{margin-top:16px;background:rgba(255,255,255,.2);backdrop-filter:blur(10px);color:white;border:2px solid rgba(255,255,255,.4);padding:10px 28px;border-radius:20px;font-family:'Nunito',sans-serif;font-weight:700;font-size:.9rem;cursor:pointer}
+.share-btn:hover{background:rgba(255,255,255,.35)}
+
+/* ===== CONFETTI ===== */
+#confetti-canvas{position:fixed;inset:0;pointer-events:none;z-index:999}
+
+/* ===== PRINT ===== */
+@media print{
+  .filters,.actions,.setup-box,.stat-box{display:none!important}
+  .qr-card{break-inside:avoid;box-shadow:none;border:1px solid #eee}
+  .admin-header{background:white;color:black;border-bottom:2px solid black}
+  .admin-header h1{color:#FF6B35}
+  body{background:white}
+}
+</style>
+</head>
+<body>
+
+<!-- ADMIN VIEW -->
+<div id="admin">
+  <div class="admin-header">
+    <h1>🎉 Raspaditas Solidarias</h1>
+    <p>Panel de administración · 200 tarjetas generadas</p>
+  </div>
+  <div class="stats">
+    <div class="stat-box orange"><div class="num" id="s-total">200</div><div class="lbl">Total</div></div>
+    <div class="stat-box green"><div class="num" id="s-win">70</div><div class="lbl">Ganadores</div></div>
+    <div class="stat-box gray"><div class="num" id="s-lose">130</div><div class="lbl">Participan</div></div>
+  </div>
+  <div class="setup-box" id="setup-box">
+    <strong>📋 Cómo usar:</strong><br>
+    1. Subí este archivo a <strong>Netlify.com</strong> (gratis, sin código — arrastrá el archivo)<br>
+    2. Los QR de abajo se generan solos con tu URL de Netlify<br>
+    3. Imprimí esta página para tener todos los QR<br>
+    4. Cuando alguien escanea un QR, abre la raspadita en su celu 🤳<br>
+    <br>
+    URL actual: <code id="current-url">···</code>
+  </div>
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all" onclick="filterCards(this)">Todos (200)</button>
+    <button class="filter-btn" data-filter="winner" onclick="filterCards(this)">Ganadores (70)</button>
+    <button class="filter-btn" data-filter="loser" onclick="filterCards(this)">Solo participan (130)</button>
+  </div>
+  <div class="actions">
+    <button class="btn btn-print" onclick="window.print()">🖨️ Imprimir QR</button>
+  </div>
+  <div class="qr-grid" id="qr-grid"></div>
+</div>
+
+<!-- SCRATCH VIEW -->
+<div id="scratch">
+  <div class="scratch-bg">
+    <div class="circles" id="bg-circles"></div>
+  </div>
+  <div class="scratch-content">
+    <div class="charity-badge">💝 Evento Solidario</div>
+    <div class="scratch-title">¡Raspadita Solidaria!</div>
+    <div class="card-id-badge" id="card-id-label">Tarjeta #---</div>
+    <div class="scratch-card-wrapper">
+      <div class="prize-bg" id="prize-bg">
+        <div class="prize-icon" id="prize-icon">🎁</div>
+        <div class="stars-row" id="stars-row">★ ★ ★</div>
+        <div class="prize-label" id="prize-label">???</div>
+        <div class="prize-sublabel" id="prize-sublabel">Seguí raspando...</div>
+      </div>
+      <canvas id="scratch-canvas"></canvas>
+    </div>
+    <div class="scratch-hint" id="scratch-hint">👆 Tocá y raspá para revelar</div>
+    <div class="revealed-msg" id="revealed-msg">
+      <div class="msg-big" id="msg-big">¡Felicitaciones!</div>
+      <div class="msg-sub" id="msg-sub"></div>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+// ===== SEEDED RNG =====
+function mulberry32(seed){
+  return function(){
+    seed|=0;seed=seed+0x6D2B79F5|0;
+    let t=Math.imul(seed^seed>>>15,1|seed);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return((t^t>>>14)>>>0)/4294967296;
+  };
+}
+const rng=mulberry32(20241127);
+
+// ===== CARD DATA =====
+const PRIZES=[
+  {label:'¡Voucher de Compra!',sublabel:'Canjeá con los organizadores',icon:'🎫',color:'#FF6B35',bg:'linear-gradient(135deg,#FFF3E0,#FFE0B2)'},
+  {label:'¡Premio Especial!',sublabel:'Consultá con los organizadores',icon:'🎁',color:'#7B2FBE',bg:'linear-gradient(135deg,#F3E5F5,#E1BEE7)'},
+  {label:'¡Premio Sorpresa!',sublabel:'Una sorpresa increíble te espera',icon:'✨',color:'#1A7A8A',bg:'linear-gradient(135deg,#E0F7FA,#B2EBF2)'},
+  {label:'¡Gran Premio!',sublabel:'Acercate a los organizadores',icon:'🏆',color:'#B7791F',bg:'linear-gradient(135deg,#FFFDE7,#FFF9C4)'},
+  {label:'¡Combo Solidario!',sublabel:'Llevate el combo especial',icon:'🎉',color:'#C62828',bg:'linear-gradient(135deg,#FCE4EC,#F8BBD0)'},
+];
+const LOSSES=[
+  {label:'Seguí Participando',sublabel:'¡Gracias por apoyar la causa!',icon:'💪',color:'#5C6BC0',bg:'linear-gradient(135deg,#EDE7F6,#E8EAF6)'},
+  {label:'¡Mejor Suerte la Próxima!',sublabel:'¡Tu apoyo hace la diferencia!',icon:'🍀',color:'#2D9A5F',bg:'linear-gradient(135deg,#E8F5E9,#C8E6C9)'},
+  {label:'No Fue Esta Vez',sublabel:'¡Cada raspadita ayuda mucho!',icon:'😊',color:'#546E7A',bg:'linear-gradient(135deg,#ECEFF1,#CFD8DC)'},
+  {label:'¡Intentá de Nuevo!',sublabel:'¡Gracias por tu colaboración!',icon:'🔄',color:'#00695C',bg:'linear-gradient(135deg,#E0F2F1,#B2DFDB)'},
+  {label:'Seguís en Carrera',sublabel:'¡Sos parte del cambio!',icon:'🌟',color:'#6A1B9A',bg:'linear-gradient(135deg,#F3E5F5,#CE93D8)'},
+];
+
+const TOTAL=200;
+const WIN_COUNT=70;
+const CARDS=[];
+
+function generateCards(){
+  const winSet=new Set();
+  while(winSet.size<WIN_COUNT) winSet.add(Math.floor(rng()*TOTAL));
+  let wi=0,li=0;
+  for(let i=0;i<TOTAL;i++){
+    if(winSet.has(i)){
+      CARDS.push({id:i+1,isWinner:true,...PRIZES[wi%PRIZES.length]});wi++;
+    } else {
+      CARDS.push({id:i+1,isWinner:false,...LOSSES[li%LOSSES.length]});li++;
+    }
+  }
+}
+generateCards();
+
+// ===== ROUTING =====
+const params=new URLSearchParams(window.location.search);
+const cardId=params.get('id');
+
+if(cardId && !isNaN(cardId)){
+  const idx=parseInt(cardId)-1;
+  if(idx>=0&&idx<TOTAL){
+    showScratch(CARDS[idx]);
+  } else {
+    showScratch(null);
+  }
+} else {
+  showAdmin();
+}
+
+// ===== ADMIN =====
+function showAdmin(){
+  document.getElementById('admin').style.display='block';
+  const base=window.location.href.split('?')[0];
+  document.getElementById('current-url').textContent=base;
+  renderQRGrid('all');
+}
+
+function renderQRGrid(filter){
+  const grid=document.getElementById('qr-grid');
+  const base=window.location.href.split('?')[0];
+  let html='';
+  CARDS.forEach(c=>{
+    if(filter==='winner'&&!c.isWinner) return;
+    if(filter==='loser'&&c.isWinner) return;
+    const url=`${base}?id=${c.id}`;
+    const qr=`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(url)}&color=1A1A2E&bgcolor=FFFFFF&margin=6`;
+    html+=`<div class="qr-card ${c.isWinner?'winner':'loser'}">
+      <div class="card-num">Tarjeta #${String(c.id).padStart(3,'0')}</div>
+      <img src="${qr}" alt="QR ${c.id}" loading="lazy" width="100" height="100">
+      <div class="card-type ${c.isWinner?'w':'l'}">${c.isWinner?'✓ Ganadora':'○ Participa'}</div>
+    </div>`;
+  });
+  grid.innerHTML=html;
+}
+
+function filterCards(btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderQRGrid(btn.dataset.filter);
+}
+
+// ===== SCRATCH CARD =====
+function showScratch(card){
+  document.getElementById('scratch').style.display='block';
+  if(!card){
+    document.getElementById('prize-label').textContent='Tarjeta no encontrada';
+    return;
+  }
+
+  // Background color based on winner/loser
+  const bgColor=card.isWinner?'#7B2FBE':'#1A7A8A';
+  const bgColor2=card.isWinner?'#E63946':'#2D9A5F';
+  const scratchEl=document.getElementById('scratch');
+  scratchEl.style.background=`linear-gradient(145deg, ${bgColor}, ${bgColor2})`;
+
+  // Decorative circles
+  const circles=document.getElementById('bg-circles');
+  let ch='';
+  const sizes=[300,200,150,250,180];
+  const positions=[[-50,-50],[80,10],[-20,70],[60,50],[-10,30]];
+  sizes.forEach((s,i)=>{
+    ch+=`<div class="circle" style="width:${s}px;height:${s}px;background:rgba(255,255,255,.1);
+    left:${positions[i][0]}%;top:${positions[i][1]}%;transform:translate(-50%,-50%)"></div>`;
+  });
+  circles.innerHTML=ch;
+
+  // Prize content
+  document.getElementById('card-id-label').textContent=`Tarjeta #${String(card.id).padStart(3,'0')}`;
+  document.getElementById('prize-icon').textContent=card.icon;
+  document.getElementById('prize-label').textContent=card.label;
+  document.getElementById('prize-sublabel').textContent=card.sublabel;
+  document.getElementById('prize-bg').style.background=card.bg;
+  document.getElementById('prize-label').style.color=card.color;
+  if(card.isWinner){
+    document.getElementById('stars-row').textContent='★ ★ ★';
+    document.getElementById('stars-row').style.color=card.color;
+  } else {
+    document.getElementById('stars-row').textContent='· · ·';
+    document.getElementById('stars-row').style.color='#CBD5E1';
+  }
+
+  // Setup canvas
+  setupScratch(card);
+}
+
+function setupScratch(card){
+  const canvas=document.getElementById('scratch-canvas');
+  const wrapper=canvas.parentElement;
+  const W=wrapper.offsetWidth||300;
+  const H=wrapper.offsetHeight||300;
+  canvas.width=W;
+  canvas.height=H;
+  const ctx=canvas.getContext('2d');
+
+  // Silver paint with pattern
+  const grad=ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,'#C0C0C0');
+  grad.addColorStop(.3,'#E8E8E8');
+  grad.addColorStop(.5,'#A8A8A8');
+  grad.addColorStop(.7,'#D4D4D4');
+  grad.addColorStop(1,'#B0B0B0');
+  ctx.fillStyle=grad;
+  ctx.fillRect(0,0,W,H);
+
+  // Texture lines
+  ctx.strokeStyle='rgba(255,255,255,.3)';
+  ctx.lineWidth=1;
+  for(let y=0;y<H;y+=8){
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+  }
+
+  // Label on silver
+  ctx.fillStyle='rgba(80,80,80,.5)';
+  ctx.font='bold 18px Nunito, sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('¡RASCÁ AQUÍ!',W/2,H/2-10);
+  ctx.font='28px serif';
+  ctx.fillText('🪙',W/2,H/2+20);
+
+  let isScratching=false;
+  let totalPixels=W*H;
+  let revealed=false;
+
+  function scratch(x,y){
+    ctx.globalCompositeOperation='destination-out';
+    ctx.beginPath();
+    ctx.arc(x,y,28,0,Math.PI*2);
+    ctx.fill();
+    checkReveal();
+  }
+
+  function checkReveal(){
+    if(revealed) return;
+    // Sample pixels every 10px for performance
+    const data=ctx.getImageData(0,0,W,H).data;
+    let transparent=0,sampled=0;
+    for(let i=3;i<data.length;i+=40){
+      sampled++;
+      if(data[i]<128) transparent++;
+    }
+    if(transparent/sampled>0.55) autoReveal();
+  }
+
+  function autoReveal(){
+    if(revealed) return;
+    revealed=true;
+    // Fade out canvas
+    canvas.style.transition='opacity .6s ease';
+    canvas.style.opacity='0';
+    document.getElementById('scratch-hint').style.display='none';
+    setTimeout(()=>{
+      canvas.style.display='none';
+      showRevealMsg(card);
+      if(card.isWinner) launchConfetti();
+    },600);
+  }
+
+  // Mouse events
+  canvas.addEventListener('mousedown',e=>{
+    isScratching=true;
+    const r=canvas.getBoundingClientRect();
+    scratch(e.clientX-r.left,e.clientY-r.top);
+  });
+  canvas.addEventListener('mousemove',e=>{
+    if(!isScratching) return;
+    const r=canvas.getBoundingClientRect();
+    scratch(e.clientX-r.left,e.clientY-r.top);
+  });
+  canvas.addEventListener('mouseup',()=>isScratching=false);
+
+  // Touch events
+  canvas.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    const r=canvas.getBoundingClientRect();
+    const t=e.touches[0];
+    scratch(t.clientX-r.left,t.clientY-r.top);
+  },{passive:false});
+  canvas.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    const r=canvas.getBoundingClientRect();
+    const t=e.touches[0];
+    scratch(t.clientX-r.left,t.clientY-r.top);
+  },{passive:false});
+}
+
+function showRevealMsg(card){
+  const el=document.getElementById('revealed-msg');
+  const big=document.getElementById('msg-big');
+  const sub=document.getElementById('msg-sub');
+  if(card.isWinner){
+    big.textContent='🎊 ' + card.label;
+    sub.textContent=card.sublabel + ' · ¡Mostrá esta pantalla!';
+  } else {
+    big.textContent=card.label;
+    sub.textContent=card.sublabel + ' · ¡Gracias por participar!';
+  }
+  el.style.display='block';
+}
+
+// ===== CONFETTI =====
+function launchConfetti(){
+  const canvas=document.getElementById('confetti-canvas');
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+  const ctx=canvas.getContext('2d');
+  const pieces=[];
+  const colors=['#FF6B35','#FFC107','#E63946','#7B2FBE','#2D9A5F','#1A7A8A'];
+  for(let i=0;i<120;i++){
+    pieces.push({
+      x:Math.random()*canvas.width,
+      y:-20,
+      r:Math.random()*6+4,
+      c:colors[Math.floor(Math.random()*colors.length)],
+      vx:(Math.random()-.5)*4,
+      vy:Math.random()*3+2,
+      va:(Math.random()-.5)*.2,
+      a:Math.random()*Math.PI*2,
+      shape:Math.random()>.5?'circle':'rect'
+    });
+  }
+  let frame=0;
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p=>{
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.a);
+      ctx.fillStyle=p.c;
+      if(p.shape==='circle'){
+        ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();
+      } else {
+        ctx.fillRect(-p.r,-p.r/2,p.r*2,p.r);
+      }
+      ctx.restore();
+      p.x+=p.vx;p.y+=p.vy;p.a+=p.va;p.vy+=.05;
+    });
+    frame++;
+    if(frame<180) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+}
+</script>
+</body>
+</html>
